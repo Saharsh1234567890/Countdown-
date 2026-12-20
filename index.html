@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chronos" />
+  <title>Chronos — Countdown Timers</title>
+  <link id="manifest-link" rel="manifest" href="" />
+  <link id="apple-icon-link" rel="apple-touch-icon" href="" />
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="" />
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-2: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #374151;
+      --accent-hover: #1f2937;
+      --accent-text: #ffffff;
+      --danger: #dc2626;
+      --badge-today-bg: #fef3c7;
+      --badge-today-text: #92400e;
+      --badge-done-bg: #e5e7eb;
+      --badge-done-text: #374151;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --radius: 16px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #e2e8f0;
+      --accent-hover: #ffffff;
+      --accent-text: #0f172a;
+      --danger: #f87171;
+      --badge-today-bg: #78350f;
+      --badge-today-text: #fde68a;
+      --badge-done-bg: #334155;
+      --badge-done-text: #cbd5e1;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 80px;
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #111827;
+      color: #f9fafb;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:hover {
+      border-color: var(--muted);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: transparent;
+      background: transparent;
+      padding: 6px 8px;
+    }
+
+    button.danger:hover {
+      background: rgba(220, 38, 38, 0.08);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-accent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .card-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .badge-cat {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .badge-today {
+      background: var(--badge-today-bg);
+      color: var(--badge-today-text);
+    }
+
+    .badge-done {
+      background: var(--badge-done-bg);
+      color: var(--badge-done-text);
+    }
+
+    .countdown-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .unit-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 4px;
+    }
+
+    .unit-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .unit-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 4px;
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: auto;
+    }
+
+    .card-actions button {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    .empty h2 {
+      color: var(--text);
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+
+    .empty p {
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    /* Modals */
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+      color: var(--text);
+      width: min(92vw, 440px);
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-head h2 {
+      font-size: 1.15rem;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.92rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .color-dot.selected {
+      border-color: var(--text);
+      transform: scale(1.1);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .guide-list {
+      padding-left: 18px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .guide-list strong {
+      color: var(--text);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #111827;
+      color: #f9fafb;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      opacity: 0;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">C</div>
+        <div>
+          <h1>Chronos</h1>
+          <p id="today-label">Local countdown tracker</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="theme-btn" title="Toggle theme">Theme</button>
+        <button id="install-btn" title="How to add to Home Screen">Install</button>
+        <button id="backup-btn" title="Export or import JSON backup">Backup</button>
+        <button id="add-btn" class="primary">+ New Event</button>
+      </div>
+    </header>
+
+    <div class="filters">
+      <div class="chips" id="category-chips"></div>
+      <div class="chips">
+        <button class="chip" id="sort-btn">Sort: Soonest</button>
+      </div>
+    </div>
+
+    <main id="grid" class="grid"></main>
+  </div>
+
+  <!-- Add / Edit Event Dialog -->
+  <dialog id="event-dialog">
+    <form id="event-form" method="dialog">
+      <div class="modal-head">
+        <h2 id="dialog-title">Add Countdown</h2>
+        <button type="button" id="close-event-dialog" style="padding:4px 9px;">✕</button>
+      </div>
+      <input type="hidden" id="event-id" />
+      <div class="form-group">
+        <label for="event-name">Event Name</label>
+        <input type="text" id="event-name" placeholder="e.g. Weekly Coaching Test" required maxlength="80" />
+      </div>
+      <div class="row-2">
+        <div class="form-group">
+          <label for="event-date">Target Date</label>
+          <input type="date" id="event-date" required />
+        </div>
+        <div class="form-group">
+          <label for="event-time">Time (optional)</label>
+          <input type="time" id="event-time" value="00:00" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="event-category">Category</label>
+        <select id="event-category">
+          <option value="Study">Study</option>
+          <option value="Exam">Exam</option>
+          <option value="Personal">Personal</option>
+          <option value="Event">Event</option>
+          <option value="Project">Project</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Accent Color</label>
+        <div class="color-row" id="color-picker"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="cancel-event-btn">Cancel</button>
+        <button type="submit" class="primary">Save Event</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Backup / Restore Dialog -->
+  <dialog id="backup-dialog">
+    <div class="modal-head">
+      <h2>Backup & Restore</h2>
+      <button type="button" id="close-backup-dialog" style="padding:4px 9px;">✕</button>
+    </div>
+    <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">
+      All timers are saved locally in this browser's <code>localStorage</code>. Export a JSON file anytime to back up or move your events to another device.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" id="export-btn" class="primary" style="justify-content:center;">Download JSON Backup</button>
+      <label for="import-file" style="margin:0;">
+        <span style="display:flex; justify-content:center; align-items:center; padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); font-size:0.85rem; font-weight:600; cursor:pointer;">
+          Restore from JSON File
+        </span>
+      </label>
+      <input type="file" id="import-file" accept="application/json" style="display:none;" />
+    </div>
+  </dialog>
+
+  <!-- Install / Home Screen Guide Dialog -->
+  <dialog id="install-dialog">
+    <div class="modal-head">
+      <h2>Add to Home Screen</h2>
+      <button type="button" id="close-install-dialog" style="padding:4px 9px;">✕</button>
+    </div>
+    <h3 style="font-size:0.9rem; margin-bottom:6px;">Android (Chrome)</h3>
+    <ol class="guide-list">
+      <li>Tap the <strong>three-dot menu (⋮)</strong> in the top-right corner.</li>
+      <li>Select <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+      <li>Tap <strong>Add</strong> to launch Chronos as a standalone app.</li>
+    </ol>
+    <h3 style="font-size:0.9rem; margin-bottom:6px;">iPhone & iPad (Safari)</h3>
+    <ol class="guide-list">
+      <li>Tap the <strong>Share</strong> icon (square with upward arrow).</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong> in the top-right corner.</li>
+    </ol>
+    <div class="modal-actions">
+      <button type="button" id="done-install-btn" class="primary">Got it</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "chronos_events_v1";
+    const THEME_KEY = "chronos_theme_v1";
+    const COLORS = ["#374151", "#1e293b", "#475569", "#0f766e", "#1d4ed8", "#b45309", "#be123c"];
+
+    let events = [];
+    let activeCategory = "All";
+    let sortMode = "soonest"; // soonest | latest | name
+    let selectedColor = COLORS[0];
+    let lastDayStamp = new Date().toDateString();
+
+    // Generate inline SVG icon & Web App Manifest so it's 100% single-file
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#111827"/><circle cx="96" cy="96" r="56" fill="none" stroke="#f8fafc" stroke-width="10"/><path d="M96 62v38l24 14" fill="none" stroke="#f8fafc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+      document.getElementById("favicon-link").href = iconUrl;
+      document.getElementById("apple-icon-link").href = iconUrl;
+
+      const manifest = {
+        name: "Chronos Countdown Timers",
+        short_name: "Chronos",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#111827",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("manifest-link").href = URL.createObjectURL(blob);
+    })();
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem(THEME_KEY, next);
+    }
+
+    function loadEvents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            events = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not read localStorage:", e);
+      }
+      events = [];
+    }
+
+    function saveEvents() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+      } catch (e) {
+        showToast("Storage blocked by browser");
+      }
+    }
+
+    function getTargetMs(ev) {
+      const time = ev.time && ev.time.length >= 4 ? ev.time : "00:00";
+      return new Date(`${ev.date}T${time}:00`).getTime();
+    }
+
+    function formatDisplayDate(ev) {
+      const dt = new Date(getTargetMs(ev));
+      if (isNaN(dt.getTime())) return ev.date;
+      const dateStr = dt.toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+      return ev.time && ev.time !== "00:00"
+        ? `${dateStr} • ${dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`
+        : dateStr;
+    }
+
+    function isSameDay(a, b) {
+      return a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate();
+    }
+
+    function updateTodayHeader() {
+      const now = new Date();
+      document.getElementById("today-label").textContent = now.toLocaleDateString("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+    }
+
+    function renderCategories() {
+      const wrap = document.getElementById("category-chips");
+      const cats = ["All", ...new Set(events.map(e => e.category || "Event"))];
+      wrap.innerHTML = "";
+      cats.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (activeCategory === cat ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => {
+          activeCategory = cat;
+          renderCategories();
+          renderGrid();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function getSortedFilteredEvents() {
+      let list = activeCategory === "All"
+        ? [...events]
+        : events.filter(e => (e.category || "Event") === activeCategory);
+
+      if (sortMode === "soonest") {
+        list.sort((a, b) => getTargetMs(a) - getTargetMs(b));
+      } else if (sortMode === "latest") {
+        list.sort((a, b) => getTargetMs(b) - getTargetMs(a));
+      } else {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+      }
+      return list;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("grid");
+      const list = getSortedFilteredEvents();
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="empty" style="grid-column: 1 / -1;">
+            <h2>No countdowns yet</h2>
+            <p>Add your first event to start tracking days, hours, minutes, and seconds.</p>
+            <button class="primary" onclick="openAddDialog()">+ Add First Event</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map(ev => {
+        const color = ev.color || COLORS[0];
+        return `
+          <article class="card" data-id="${ev.id}">
+            <div class="card-accent" style="background:${color};"></div>
+            <div class="card-top">
+              <div>
+                <div class="card-title">${escapeHtml(ev.name)}</div>
+                <div class="card-meta">${escapeHtml(formatDisplayDate(ev))}</div>
+              </div>
+              <span class="badge badge-cat" data-status-badge="${ev.id}">${escapeHtml(ev.category || "Event")}</span>
+            </div>
+            <div class="countdown-row">
+              <div class="unit-box"><div class="unit-val" data-d="${ev.id}">0</div><div class="unit-label">Days</div></div>
+              <div class="unit-box"><div class="unit-val" data-h="${ev.id}">00</div><div class="unit-label">Hours</div></div>
+              <div class="unit-box"><div class="unit-val" data-m="${ev.id}">00</div><div class="unit-label">Mins</div></div>
+              <div class="unit-box"><div class="unit-val" data-s="${ev.id}">00</div><div class="unit-label">Secs</div></div>
+            </div>
+            <div class="card-actions">
+              <button type="button" onclick="openEditDialog('${ev.id}')">Edit</button>
+              <button type="button" class="danger" onclick="deleteEvent('${ev.id}')">Delete</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      tick();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function tick() {
+      const now = new Date();
+      if (now.toDateString() !== lastDayStamp) {
+        lastDayStamp = now.toDateString();
+        updateTodayHeader();
+      }
+      const nowMs = now.getTime();
+
+      events.forEach(ev => {
+        const dEl = document.querySelector(`[data-d="${ev.id}"]`);
+        if (!dEl) return;
+        const hEl = document.querySelector(`[data-h="${ev.id}"]`);
+        const mEl = document.querySelector(`[data-m="${ev.id}"]`);
+        const sEl = document.querySelector(`[data-s="${ev.id}"]`);
+        const badge = document.querySelector(`[data-status-badge="${ev.id}"]`);
+
+        const targetMs = getTargetMs(ev);
+        const diff = targetMs - nowMs;
+        const targetDate = new Date(targetMs);
+
+        if (diff <= 0) {
+          dEl.textContent = "0";
+          hEl.textContent = "00";
+          mEl.textContent = "00";
+          sEl.textContent = "00";
+          if (badge) {
+            if (isSameDay(now, targetDate)) {
+              badge.textContent = "Today!";
+              badge.className = "badge badge-today";
+            } else {
+              badge.textContent = "Completed";
+              badge.className = "badge badge-done";
+            }
+          }
+          return;
+        }
+
+        const totalSec = Math.floor(diff / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        dEl.textContent = String(days);
+        hEl.textContent = String(hours).padStart(2, "0");
+        mEl.textContent = String(mins).padStart(2, "0");
+        sEl.textContent = String(secs).padStart(2, "0");
+
+        if (badge) {
+          if (isSameDay(now, targetDate)) {
+            badge.textContent = "Today!";
+            badge.className = "badge badge-today";
+          } else {
+            badge.textContent = ev.category || "Event";
+            badge.className = "badge badge-cat";
+          }
+        }
+      });
+    }
+
+    function renderColorPicker() {
+      const wrap = document.getElementById("color-picker");
+      wrap.innerHTML = "";
+      COLORS.forEach(c => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "color-dot" + (selectedColor === c ? " selected" : "");
+        dot.style.background = c;
+        dot.onclick = () => {
+          selectedColor = c;
+          renderColorPicker();
+        };
+        wrap.appendChild(dot);
+      });
+    }
+
+    const eventDialog = document.getElementById("event-dialog");
+    const backupDialog = document.getElementById("backup-dialog");
+    const installDialog = document.getElementById("install-dialog");
+
+    window.openAddDialog = function () {
+      document.getElementById("dialog-title").textContent = "Add Countdown";
+      document.getElementById("event-id").value = "";
+      document.getElementById("event-name").value = "";
+      const tomorrow = new Date(Date.now() + 86400000);
+      document.getElementById("event-date").value = tomorrow.toISOString().split("T")[0];
+      document.getElementById("event-time").value = "00:00";
+      document.getElementById("event-category").value = "Study";
+      selectedColor = COLORS[0];
+      renderColorPicker();
+      eventDialog.showModal();
+    };
+
+    window.openEditDialog = function (id) {
+      const ev = events.find(e => e.id === id);
+      if (!ev) return;
+      document.getElementById("dialog-title").textContent = "Edit Countdown";
+      document.getElementById("event-id").value = ev.id;
+      document.getElementById("event-name").value = ev.name;
+      document.getElementById("event-date").value = ev.date;
+      document.getElementById("event-time").value = ev.time || "00:00";
+      document.getElementById("event-category").value = ev.category || "Event";
+      selectedColor = ev.color || COLORS[0];
+      renderColorPicker();
+      eventDialog.showModal();
+    };
+
+    window.deleteEvent = function (id) {
+      events = events.filter(e => e.id !== id);
+      saveEvents();
+      renderCategories();
+      renderGrid();
+      showToast("Event deleted");
+    };
+
+    document.getElementById("event-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("event-id").value;
+      const name = document.getElementById("event-name").value.trim();
+      const date = document.getElementById("event-date").value;
+      const time = document.getElementById("event-time").value || "00:00";
+      const category = document.getElementById("event-category").value;
+
+      if (!name || !date) return;
+
+      if (id) {
+        const idx = events.findIndex(ev => ev.id === id);
+        if (idx !== -1) {
+          events[idx] = { ...events[idx], name, date, time, category, color: selectedColor };
+        }
+        showToast("Event updated");
+      } else {
+        events.push({
+          id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          name,
+          date,
+          time,
+          category,
+          color: selectedColor
+        });
+        showToast("Event saved locally");
+      }
+
+      saveEvents();
+      renderCategories();
+      renderGrid();
+      eventDialog.close();
+    });
+
+    document.getElementById("add-btn").onclick = openAddDialog;
+    document.getElementById("theme-btn").onclick = toggleTheme;
+    document.getElementById("backup-btn").onclick = () => backupDialog.showModal();
+    document.getElementById("install-btn").onclick = () => installDialog.showModal();
+
+    document.getElementById("close-event-dialog").onclick = () => eventDialog.close();
+    document.getElementById("cancel-event-btn").onclick = () => eventDialog.close();
+    document.getElementById("close-backup-dialog").onclick = () => backupDialog.close();
+    document.getElementById("close-install-dialog").onclick = () => installDialog.close();
+    document.getElementById("done-install-btn").onclick = () => installDialog.close();
+
+    document.getElementById("sort-btn").onclick = () => {
+      const order = ["soonest", "latest", "name"];
+      const labels = { soonest: "Sort: Soonest", latest: "Sort: Latest", name: "Sort: A–Z" };
+      sortMode = order[(order.indexOf(sortMode) + 1) % order.length];
+      document.getElementById("sort-btn").textContent = labels[sortMode];
+      renderGrid();
+    };
+
+    document.getElementById("export-btn").onclick = () => {
+      const blob = new Blob([JSON.stringify(events, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `chronos-backup-${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup downloaded");
+    };
+
+    document.getElementById("import-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data)) throw new Error("Invalid format");
+          events = data;
+          saveEvents();
+          renderCategories();
+          renderGrid();
+          backupDialog.close();
+          showToast(`Restored ${events.length} events`);
+        } catch {
+          showToast("Invalid backup file");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Init
+    loadTheme();
+    updateTodayHeader();
+    loadEvents();
+    renderCategories();
+    renderGrid();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
