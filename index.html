@@ -564,6 +564,67 @@
       .todo-composer { grid-template-columns: 1fr; }
     }
 
+
+    /* ================= FLASHCARDS & SPACED REPETITION ================= */
+    .fc-shell { display: flex; flex-direction: column; gap: 18px; }
+    .fc-grid { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 18px; align-items: start; }
+    .fc-dropzone {
+      border: 1.5px dashed var(--border-strong); border-radius: 18px; padding: 18px;
+      text-align: center; background: var(--surface-subtle); cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .fc-dropzone:hover, .fc-dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+    .fc-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .fc-thumb {
+      position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden;
+      border: 0.5px solid var(--border-strong);
+    }
+    .fc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .fc-mode-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .fc-mode-btn {
+      padding: 10px 12px; border-radius: 14px; border: 0.5px solid var(--border-strong);
+      background: var(--surface-subtle); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .fc-mode-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .fc-summary-box {
+      margin-top: 14px; padding: 16px; border-radius: 18px;
+      background: var(--surface-subtle); border: 0.5px solid var(--border);
+      font-size: 0.88rem; line-height: 1.55; white-space: pre-wrap;
+    }
+    .fc-stage {
+      background: var(--surface); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+      border: 0.5px solid var(--border); border-radius: 28px; padding: 24px; box-shadow: var(--shadow-md);
+    }
+    .fc-card-3d {
+      min-height: 230px; border-radius: 22px; padding: 24px;
+      background: var(--surface-elevated); border: 0.5px solid var(--border-strong);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      cursor: pointer; transition: transform 0.2s var(--spring);
+    }
+    .fc-card-3d:hover { transform: translateY(-2px); }
+    .fc-face-lbl { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+    .fc-q { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+    .fc-a { font-size: 0.96rem; color: var(--text-secondary); line-height: 1.5; padding-top: 12px; border-top: 0.5px solid var(--border); }
+    .fc-ratings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+    .fc-rate-btn {
+      padding: 11px 8px; border-radius: 14px; border: 0.5px solid var(--border-strong);
+      background: var(--surface-subtle); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: transform 0.18s var(--spring), background 0.2s ease;
+    }
+    .fc-rate-btn:hover { background: var(--surface-elevated); transform: translateY(-1px); }
+    .fc-rate-btn small { font-size: 0.68rem; color: var(--text-secondary); font-weight: 600; }
+    .fc-deck-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .fc-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-radius: 14px; background: var(--surface-subtle); font-size: 0.84rem;
+    }
+    @media (max-width: 860px) {
+      .fc-grid { grid-template-columns: 1fr; }
+      .fc-ratings { grid-template-columns: repeat(2, 1fr); }
+    }
+
   </style>
 </head>
 <body>
@@ -587,6 +648,7 @@
         <button class="view-tab active" data-view="countdowns">Countdowns</button>
         <button class="view-tab" data-view="study">Study Timer</button>
         <button class="view-tab" data-view="todos">To-Do</button>
+        <button class="view-tab" data-view="flashcards">Flashcards</button>
       </div>
 
       <div class="nav-actions">
@@ -772,6 +834,70 @@
         </div>
 
         <div id="todo-groups" style="display:flex;flex-direction:column;gap:16px;"></div>
+      </div>
+    </div>
+
+    <!-- ========== FLASHCARDS VIEW ========== -->
+    <div class="view-panel" id="view-flashcards">
+      <div class="fc-shell">
+        <div class="stats-strip" id="fc-stats-strip"></div>
+
+        <div class="fc-grid">
+          <div class="panel-card">
+            <div class="panel-title">
+              <span>Upload Notes / Photos</span>
+              <span style="font-size:0.72rem;color:var(--text-tertiary);font-weight:600;">Local + SR Queue</span>
+            </div>
+
+            <div class="fc-dropzone" id="fc-dropzone">
+              <div style="font-size:1.4rem;margin-bottom:4px;">📷</div>
+              <div style="font-size:0.88rem;font-weight:700;">Tap or drop photos of your notes / pages</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:2px;">Attach multiple images, then choose Summary or Flashcards</div>
+              <input type="file" id="fc-photos" accept="image/*" multiple style="display:none;" />
+            </div>
+            <div class="fc-thumbs" id="fc-thumbs"></div>
+
+            <div class="field" style="margin-top:12px;margin-bottom:8px;">
+              <label for="fc-topic">Topic / Chapter</label>
+              <input type="text" id="fc-topic" placeholder="e.g. Electrostatics — Gauss Law" />
+            </div>
+
+            <div class="field" style="margin-bottom:8px;">
+              <label for="fc-notes">Paste or dictate key points from the photo(s)</label>
+              <input type="text" id="fc-notes" placeholder="e.g. Flux = q_enc/eps0; Sphere outside E = kQ/r^2; Shell inside E = 0" />
+            </div>
+
+            <div style="font-size:0.78rem;font-weight:700;color:var(--text-secondary);margin-top:10px;">What would you like?</div>
+            <div class="fc-mode-pills">
+              <button type="button" class="fc-mode-btn active" id="fc-opt-summary">📝 Summary</button>
+              <button type="button" class="fc-mode-btn active" id="fc-opt-cards">🃏 Flashcards</button>
+            </div>
+
+            <button type="button" class="btn-primary" id="fc-generate-btn" style="width:100%;justify-content:center;height:42px;">Generate from Photos & Notes</button>
+
+            <div id="fc-summary-wrap" style="display:none;">
+              <div class="fc-summary-box" id="fc-summary-text"></div>
+            </div>
+          </div>
+
+          <div class="fc-stage">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+              <div class="segmented" id="fc-queue-tabs">
+                <button class="seg-btn active" data-fcq="due">Due Now</button>
+                <button class="seg-btn" data-fcq="1">1d</button>
+                <button class="seg-btn" data-fcq="4">4d</button>
+                <button class="seg-btn" data-fcq="7">7d</button>
+                <button class="seg-btn" data-fcq="14">14d</button>
+                <button class="seg-btn" data-fcq="all">All</button>
+              </div>
+              <button type="button" class="btn-secondary" id="fc-add-manual">+ Manual Card</button>
+            </div>
+
+            <div id="fc-review-slot"></div>
+
+            <div class="fc-deck-list" id="fc-deck-list"></div>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -1429,7 +1555,7 @@
       sortMode = o[(o.indexOf(sortMode)+1)%o.length]; document.getElementById("sort-btn").textContent = l[sortMode]; renderGrid();
     };
     document.getElementById("export-btn").onclick = () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify({ events, study, todos }, null, 2)], { type: "application/json" }));
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ events, study, todos, flashcards }, null, 2)], { type: "application/json" }));
       const a = document.createElement("a"); a.href = url; a.download = `chronos-backup-${new Date().toISOString().split("T")[0]}.json`; a.click(); URL.revokeObjectURL(url);
       showToast("Backup downloaded");
     };
@@ -1441,6 +1567,7 @@
           const d = JSON.parse(r.result);
           events = Array.isArray(d) ? d : (Array.isArray(d.events) ? d.events : []);
           if (Array.isArray(d.todos)) { todos = d.todos; saveTodos(); renderTodos(); }
+          if (Array.isArray(d.flashcards)) { flashcards = d.flashcards; saveFlashcards(); renderFlashcards(); }
           saveEvents(); renderAll(); backupDialog.close(); showToast(`Restored ${events.length} events`);
         } catch { showToast("Invalid backup file"); }
       };
@@ -1585,7 +1712,273 @@
       showToast(`Cleared ${before - todos.length} completed`);
     };
 
-    loadTheme(); updateTodayHeader(); loadEvents(); loadStudy(); loadTodos(); renderAll(); setInterval(tick, 1000);
+    
+    // ================= FLASHCARDS & SPACED REPETITION (1, 4, 7, 14 DAYS) =================
+    const FC_KEY = "chronos_flashcards_v1";
+    let flashcards = [];
+    let fcPhotos = [];
+    let fcWantSummary = true;
+    let fcWantCards = true;
+    let fcQueue = "due";
+    let fcShowAnswer = false;
+    let fcCurrentId = null;
+
+    function addDaysISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(days));
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
+
+    function loadFlashcards() {
+      try {
+        const raw = localStorage.getItem(FC_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) flashcards = parsed;
+        }
+      } catch { flashcards = []; }
+      renderFlashcards();
+    }
+
+    function saveFlashcards() {
+      try { localStorage.setItem(FC_KEY, JSON.stringify(flashcards)); } catch {}
+    }
+
+    function renderFcThumbs() {
+      const el = document.getElementById("fc-thumbs");
+      if (!el) return;
+      el.innerHTML = fcPhotos.map(p => `<div class="fc-thumb"><img src="${p.url}" alt="${escapeHtml(p.name)}" /></div>`).join("");
+    }
+
+    const fcDrop = document.getElementById("fc-dropzone");
+    const fcInput = document.getElementById("fc-photos");
+    fcDrop.onclick = () => fcInput.click();
+    fcDrop.addEventListener("dragover", (e) => { e.preventDefault(); fcDrop.classList.add("drag"); });
+    fcDrop.addEventListener("dragleave", () => fcDrop.classList.remove("drag"));
+    fcDrop.addEventListener("drop", (e) => {
+      e.preventDefault(); fcDrop.classList.remove("drag");
+      handleFcFiles(e.dataTransfer.files);
+    });
+    fcInput.addEventListener("change", (e) => handleFcFiles(e.target.files));
+
+    function handleFcFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
+      if (!files.length) return;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          fcPhotos.push({ name: file.name, url: reader.result });
+          renderFcThumbs();
+        };
+        reader.readAsDataURL(file);
+      });
+      showToast(`${files.length} photo(s) attached`);
+    }
+
+    document.getElementById("fc-opt-summary").onclick = (e) => {
+      fcWantSummary = !fcWantSummary;
+      e.currentTarget.classList.toggle("active", fcWantSummary);
+    };
+    document.getElementById("fc-opt-cards").onclick = (e) => {
+      fcWantCards = !fcWantCards;
+      e.currentTarget.classList.toggle("active", fcWantCards);
+    };
+
+    document.getElementById("fc-generate-btn").onclick = () => {
+      if (!fcWantSummary && !fcWantCards) {
+        showToast("Pick Summary, Flashcards, or both");
+        return;
+      }
+      const topic = (document.getElementById("fc-topic").value || "").trim() || "Uploaded Photo Notes";
+      const notes = (document.getElementById("fc-notes").value || "").trim();
+      const photoNames = fcPhotos.map(p => p.name);
+
+      const segments = notes
+        ? notes.split(/[.;
+|]+/).map(s => s.trim()).filter(Boolean)
+        : photoNames.map((n, i) => `Key concept ${i + 1} from ${n}`);
+
+      const summaryWrap = document.getElementById("fc-summary-wrap");
+      const summaryBox = document.getElementById("fc-summary-text");
+      if (fcWantSummary) {
+        summaryWrap.style.display = "block";
+        const lines = [
+          `Topic: ${topic}`,
+          photoNames.length ? `Photos: ${photoNames.join(", ")}` : "Photos: none attached (text-based)",
+          "",
+          ...segments.map((s, i) => `• ${s}`)
+        ];
+        summaryBox.textContent = lines.join("\n");
+      } else {
+        summaryWrap.style.display = "none";
+      }
+
+      if (fcWantCards) {
+        const created = segments.map((seg, idx) => ({
+          id: "fc_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 5),
+          topic,
+          front: `Recall: ${seg.length > 72 ? seg.slice(0, 72) + "..." : seg}`,
+          back: seg + (photoNames.length ? ` (Source: ${photoNames[idx % photoNames.length]})` : ""),
+          difficulty: "hard",
+          intervalDays: 1,
+          repsLeft: 4,
+          nextReview: todayISO(),
+          photosCount: photoNames.length,
+          reviews: 0
+        }));
+        flashcards = created.concat(flashcards);
+        saveFlashcards();
+        fcQueue = "due";
+        fcCurrentId = created[0]?.id || null;
+        fcShowAnswer = false;
+        renderFlashcards();
+        showToast(`Created ${created.length} flashcards (1d queue)`);
+      }
+    };
+
+    document.getElementById("fc-add-manual").onclick = () => {
+      const topic = prompt("Topic / Chapter:", "General") || "General";
+      const front = prompt("Front (Question / Prompt):");
+      if (!front || !front.trim()) return;
+      const back = prompt("Back (Answer / Formula):") || "";
+      const card = {
+        id: "fc_" + Date.now(),
+        topic: topic.trim(),
+        front: front.trim(),
+        back: back.trim(),
+        difficulty: "hard",
+        intervalDays: 1,
+        repsLeft: 4,
+        nextReview: todayISO(),
+        photosCount: 0,
+        reviews: 0
+      };
+      flashcards.unshift(card);
+      saveFlashcards();
+      fcCurrentId = card.id;
+      fcShowAnswer = false;
+      renderFlashcards();
+      showToast("Flashcard added");
+    };
+
+    document.querySelectorAll("#fc-queue-tabs .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#fc-queue-tabs .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        fcQueue = btn.dataset.fcq;
+        fcCurrentId = null;
+        fcShowAnswer = false;
+        renderFlashcards();
+      });
+    });
+
+    const DIFFICULTY_PLAN = {
+      hard:     { label: "Hard",     intervalDays: 1,  reps: 4 },
+      medium:   { label: "Medium",   intervalDays: 4,  reps: 3 },
+      easy:     { label: "Easy",     intervalDays: 7,  reps: 2 },
+      mastered: { label: "Mastered", intervalDays: 14, reps: 1 }
+    };
+
+    window.rateFlashcard = (id, difficultyKey) => {
+      const plan = DIFFICULTY_PLAN[difficultyKey] || DIFFICULTY_PLAN.hard;
+      flashcards = flashcards.map(c => {
+        if (c.id !== id) return c;
+        const leftAfterNow = (c.repsLeft || 1) - 1;
+        if (leftAfterNow > 0) {
+          // Harder cards require more repetitions of the same flashcard
+          return {
+            ...c,
+            difficulty: difficultyKey,
+            intervalDays: plan.intervalDays,
+            repsLeft: leftAfterNow,
+            nextReview: todayISO(),
+            reviews: (c.reviews || 0) + 1
+          };
+        }
+        // Completed the required repetition count for this cycle; schedule next cycle
+        return {
+          ...c,
+          difficulty: difficultyKey,
+          intervalDays: plan.intervalDays,
+          repsLeft: plan.reps,
+          nextReview: addDaysISO(plan.intervalDays),
+          reviews: (c.reviews || 0) + 1
+        };
+      });
+      saveFlashcards();
+      fcCurrentId = null;
+      fcShowAnswer = false;
+      renderFlashcards();
+      showToast(`${plan.label}: ${plan.reps}x reps • every ${plan.intervalDays}d`);
+    };
+
+    window.deleteFlashcard = (id) => {
+      flashcards = flashcards.filter(c => c.id !== id);
+      if (fcCurrentId === id) fcCurrentId = null;
+      saveFlashcards();
+      renderFlashcards();
+      showToast("Flashcard deleted");
+    };
+
+    function renderFlashcards() {
+      const today = todayISO();
+      const due = flashcards.filter(c => (c.nextReview || today) <= today);
+      const c1 = flashcards.filter(c => c.intervalDays === 1).length;
+      const c4 = flashcards.filter(c => c.intervalDays === 4).length;
+      const c7 = flashcards.filter(c => c.intervalDays === 7).length;
+      const c14 = flashcards.filter(c => c.intervalDays === 14).length;
+
+      document.getElementById("fc-stats-strip").innerHTML = `
+        <div class="stat-pill"><span class="stat-lbl">Due Now</span><span class="stat-val" style="color:var(--accent);">${due.length}</span></div>
+        <div class="stat-pill"><span class="stat-lbl">1d / 4d Decks</span><span class="stat-val">${c1} / ${c4}</span></div>
+        <div class="stat-pill"><span class="stat-lbl">7d / 14d Decks</span><span class="stat-val">${c7} / ${c14}</span></div>
+      `;
+
+      let pool = flashcards.slice();
+      if (fcQueue === "due") pool = due;
+      else if (["1","4","7","14"].includes(fcQueue)) pool = flashcards.filter(c => String(c.intervalDays) === fcQueue);
+
+      const slot = document.getElementById("fc-review-slot");
+      if (!pool.length) {
+        slot.innerHTML = `<div class="empty" style="padding:36px 20px;"><h2>Nothing in this queue</h2><p>Upload photos on the left to generate flashcards, or switch intervals (1d, 4d, 7d, 14d).</p></div>`;
+      } else {
+        const card = pool.find(c => c.id === fcCurrentId) || pool[0];
+        fcCurrentId = card.id;
+        slot.innerHTML = `
+          <div class="fc-card-3d" onclick="fcShowAnswer=!fcShowAnswer;renderFlashcards();">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="fc-face-lbl">${escapeHtml(card.topic)} • ${card.intervalDays}d • ${card.repsLeft || 1}x left</span>
+                <span class="todo-badge">Next: ${escapeHtml(card.nextReview || today)}</span>
+              </div>
+              <div class="fc-q" style="margin-top:12px;">${escapeHtml(card.front)}</div>
+            </div>
+            ${fcShowAnswer
+              ? `<div class="fc-a">${escapeHtml(card.back || "No extra notes")}</div>`
+              : `<div style="font-size:0.78rem;color:var(--text-tertiary);font-weight:600;">Tap card to reveal answer</div>`}
+          </div>
+          <div class="fc-ratings">
+            <button type="button" class="fc-rate-btn" onclick="rateFlashcard('${card.id}', 'hard')">Hard (More reps)<small>Every 1d • 4x</small></button>
+            <button type="button" class="fc-rate-btn" onclick="rateFlashcard('${card.id}', 'medium')">Medium<small>Every 4d • 3x</small></button>
+            <button type="button" class="fc-rate-btn" onclick="rateFlashcard('${card.id}', 'easy')">Easy<small>Every 7d • 2x</small></button>
+            <button type="button" class="fc-rate-btn" onclick="rateFlashcard('${card.id}', 'mastered')">Mastered (Less)<small>Every 14d • 1x</small></button>
+          </div>
+        `;
+      }
+
+      const listEl = document.getElementById("fc-deck-list");
+      listEl.innerHTML = flashcards.slice(0, 12).map(c => `
+        <div class="fc-row">
+          <div style="min-width:0;">
+            <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.front)}</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary);">${escapeHtml(c.topic)} • ${c.intervalDays}d • ${c.repsLeft || 1}x left • Due ${escapeHtml(c.nextReview || today)}</div>
+          </div>
+          <button type="button" class="mini-btn danger" onclick="deleteFlashcard('${c.id}')" title="Delete">🗑</button>
+        </div>
+      `).join("");
+    }
+
+    loadTheme(); updateTodayHeader(); loadEvents(); loadStudy(); loadTodos(); loadFlashcards(); renderAll(); setInterval(tick, 1000);
   </script>
 </body>
 </html>
