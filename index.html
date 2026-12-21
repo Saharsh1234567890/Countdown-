@@ -625,7 +625,31 @@
       .fc-ratings { grid-template-columns: repeat(2, 1fr); }
     }
 
+    .acct-card {
+      padding: 14px; border-radius: 16px; background: var(--surface-subtle);
+      border: 0.5px solid var(--border); margin-bottom: 12px;
+    }
+    .acct-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 14px; background: var(--surface-subtle);
+      border: 0.5px solid var(--border); margin-bottom: 8px;
+    }
+    .acct-row.active { border-color: var(--accent); background: var(--accent-soft); }
+    .pdf-grid { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 18px; align-items: start; }
+    .pdf-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .pdf-item {
+      padding: 14px; border-radius: 18px; background: var(--surface-subtle);
+      border: 0.5px solid var(--border); display: flex; flex-direction: column; gap: 8px;
+    }
+    .pdf-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .pdf-textarea {
+      width: 100%; min-height: 110px; padding: 12px; border-radius: 14px;
+      border: 0.5px solid var(--border-strong); background: var(--surface-subtle);
+      color: var(--text); font: inherit; font-size: 0.85rem; line-height: 1.45; resize: vertical;
+    }
+    @media (max-width: 860px) { .pdf-grid { grid-template-columns: 1fr; } }
   </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div class="ambient"></div>
@@ -649,6 +673,7 @@
         <button class="view-tab" data-view="study">Study Timer</button>
         <button class="view-tab" data-view="todos">To-Do</button>
         <button class="view-tab" data-view="flashcards">Flashcards</button>
+        <button class="view-tab" data-view="pdfs">PDFs</button>
       </div>
 
       <div class="nav-actions">
@@ -662,6 +687,10 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
+        </button>
+        <button class="btn-secondary" id="account-btn" type="button" title="Accounts & Google Login" style="height:36px;padding:0 12px;gap:7px;">
+          <span id="account-avatar" style="width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:0.7rem;font-weight:700;">G</span>
+          <span id="account-label" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Guest</span>
         </button>
         <button class="btn-primary" id="add-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -900,6 +929,64 @@
         </div>
       </div>
     </div>
+
+    <!-- ========== PDFS & SCHEDULE IMPORTER VIEW ========== -->
+    <div class="view-panel" id="view-pdfs">
+      <div class="fc-shell">
+        <div class="pdf-grid">
+          <div class="panel-card">
+            <div class="panel-title">
+              <span>Upload PDFs (Per Account)</span>
+              <span id="pdf-acct-badge" style="font-size:0.72rem;color:var(--accent);font-weight:700;">Guest</span>
+            </div>
+
+            <div class="fc-dropzone" id="pdf-dropzone">
+              <div style="font-size:1.4rem;margin-bottom:4px;">📄</div>
+              <div style="font-size:0.88rem;font-weight:700;">Tap or drop syllabus / exam schedule PDFs</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:2px;">Extracts tasks into To-Do and exam dates into Exam Countdowns</div>
+              <input type="file" id="pdf-input" accept="application/pdf,.pdf" multiple style="display:none;" />
+            </div>
+
+            <div class="field" style="margin-top:12px;margin-bottom:8px;">
+              <label for="pdf-kind">PDF Type</label>
+              <select id="pdf-kind">
+                <option value="auto">Auto-detect (Schedule + To-Do)</option>
+                <option value="schedule">Exam Schedule → Exam Countdowns + Tasks</option>
+                <option value="tasks">Study / Syllabus PDF → To-Do List</option>
+              </select>
+            </div>
+
+            <div class="field" style="margin-bottom:8px;">
+              <label for="pdf-default-date">Default Target Date (for tasks without dates)</label>
+              <input type="date" id="pdf-default-date" />
+            </div>
+
+            <div class="field" style="margin-bottom:10px;">
+              <label for="pdf-paste-text">Extracted / Pasted PDF Text (edit if PDF is scanned)</label>
+              <textarea id="pdf-paste-text" class="pdf-textarea" placeholder="Example:&#10;Physics Main Test - 2027-01-18 09:00&#10;Complete Electrostatics PYQs&#10;Revise Gauss Law notes"></textarea>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-primary" id="pdf-import-btn" style="flex:1;justify-content:center;height:42px;">Organize into To-Do & Exam Countdowns</button>
+              <button type="button" class="btn-secondary" id="pdf-add-manual-exam" style="height:42px;">+ Exam Countdown</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-title">
+              <span>Imported PDFs & Exam Countdowns</span>
+              <span id="pdf-count-badge" style="font-size:0.74rem;color:var(--text-secondary);">0 PDFs</span>
+            </div>
+
+            <div id="pdf-exam-countdowns" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+
+            <div style="font-size:0.78rem;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">PDF History (this account)</div>
+            <div class="pdf-list" id="pdf-history-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- Full-Screen Study Focus Mode -->
@@ -1018,6 +1105,52 @@
     <div class="guide-step"><div class="step-num">1</div><div><strong>Android (Chrome):</strong> Tap <strong>⋮</strong> → <strong>Add to Home screen</strong> or <strong>Install app</strong>.</div></div>
     <div class="guide-step"><div class="step-num">2</div><div><strong>iPhone / iPad (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</div></div>
     <div class="sheet-actions"><button type="button" class="btn-primary" id="done-install-btn">Done</button></div>
+  </dialog>
+
+
+  <!-- Accounts & Google Sign-In Dialog -->
+  <dialog id="account-dialog">
+    <div class="sheet-head">
+      <h2>Accounts & Sync</h2>
+      <button type="button" class="icon-btn" id="close-account-dialog" style="width:30px;height:30px;">✕</button>
+    </div>
+
+    <div class="acct-card">
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-tertiary);margin-bottom:6px;">Active Profile</div>
+      <div id="acct-active-info" style="font-size:0.92rem;font-weight:700;">Guest (Local)</div>
+      <div id="acct-active-email" style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">Separate countdowns, to-dos, flashcards & timer per account</div>
+    </div>
+
+    <div class="field">
+      <label>Sign in with Google / Gmail</label>
+      <div id="gsi-btn-slot" style="min-height:40px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <input type="text" id="gsi-client-id" placeholder="Optional Google OAuth Client ID (for real GIS)" style="flex:1;padding:8px 11px;border-radius:11px;border:0.5px solid var(--border-strong);background:var(--surface-subtle);color:var(--text);font:inherit;font-size:0.8rem;" />
+        <button type="button" class="btn-secondary" id="save-gsi-id" style="height:34px;font-size:0.78rem;">Save ID</button>
+      </div>
+      <div style="font-size:0.72rem;color:var(--text-tertiary);margin-top:6px;line-height:1.4;">
+        Without a Client ID (or on local/file/sandboxed previews), you can still add/switch a Gmail profile locally below.
+      </div>
+    </div>
+
+    <form id="local-acct-form" class="acct-card" style="margin-bottom:14px;">
+      <div style="font-size:0.82rem;font-weight:700;margin-bottom:8px;">Add / Switch Gmail Profile</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <input type="email" id="acct-email-input" required placeholder="name@gmail.com" style="width:100%;padding:10px 12px;border-radius:12px;border:0.5px solid var(--border-strong);background:var(--surface-solid);color:var(--text);font:inherit;font-size:0.88rem;" />
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="acct-name-input" placeholder="Display name (optional)" style="flex:1;padding:10px 12px;border-radius:12px;border:0.5px solid var(--border-strong);background:var(--surface-solid);color:var(--text);font:inherit;font-size:0.88rem;" />
+          <button type="submit" class="btn-primary" style="height:40px;padding:0 16px;">Switch</button>
+        </div>
+      </div>
+    </form>
+
+    <div style="font-size:0.78rem;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">Saved Accounts</div>
+    <div id="acct-list"></div>
+
+    <div class="sheet-actions" style="justify-content:space-between;">
+      <button type="button" class="btn-secondary" id="switch-guest-btn">Use Guest</button>
+      <button type="button" class="btn-primary" id="done-account-btn">Done</button>
+    </div>
   </dialog>
 
   <div class="toast" id="toast"></div>
@@ -1555,7 +1688,7 @@
       sortMode = o[(o.indexOf(sortMode)+1)%o.length]; document.getElementById("sort-btn").textContent = l[sortMode]; renderGrid();
     };
     document.getElementById("export-btn").onclick = () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify({ events, study, todos, flashcards }, null, 2)], { type: "application/json" }));
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ account: getActiveAccount(), events, study, todos, flashcards, pdfs: pdfRecords }, null, 2)], { type: "application/json" }));
       const a = document.createElement("a"); a.href = url; a.download = `chronos-backup-${new Date().toISOString().split("T")[0]}.json`; a.click(); URL.revokeObjectURL(url);
       showToast("Backup downloaded");
     };
@@ -1568,6 +1701,7 @@
           events = Array.isArray(d) ? d : (Array.isArray(d.events) ? d.events : []);
           if (Array.isArray(d.todos)) { todos = d.todos; saveTodos(); renderTodos(); }
           if (Array.isArray(d.flashcards)) { flashcards = d.flashcards; saveFlashcards(); renderFlashcards(); }
+          if (Array.isArray(d.pdfs)) { pdfRecords = d.pdfs; savePdfs(); renderPdfs(); }
           saveEvents(); renderAll(); backupDialog.close(); showToast(`Restored ${events.length} events`);
         } catch { showToast("Invalid backup file"); }
       };
@@ -1976,7 +2110,502 @@
       `).join("");
     }
 
-    loadTheme(); updateTodayHeader(); loadEvents(); loadStudy(); loadTodos(); loadFlashcards(); renderAll(); setInterval(tick, 1000);
+
+    // ================= MULTI-ACCOUNT & GOOGLE/GMAIL LOGIN =================
+    const ACCT_META_KEY = "chronos_accounts_v1";
+    const GSI_CLIENT_KEY = "chronos_gsi_client_id_v1";
+    let acctState = { activeId: "guest", accounts: [{ id: "guest", email: "", name: "Guest", provider: "local" }] };
+    let activeAccountId = "guest";
+
+    function acctKey(base) {
+      return activeAccountId === "guest" ? base : `${base}__acct_${encodeURIComponent(activeAccountId)}`;
+    }
+
+    function decodeJwtPayload(token) {
+      try {
+        const part = token.split(".")[1];
+        const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+        const json = decodeURIComponent(atob(b64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+        return JSON.parse(json);
+      } catch { return null; }
+    }
+
+    function loadAccountMeta() {
+      try {
+        const raw = localStorage.getItem(ACCT_META_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length) {
+            acctState = parsed;
+          }
+        }
+      } catch {}
+      activeAccountId = acctState.activeId || "guest";
+      if (!acctState.accounts.some(a => a.id === activeAccountId)) activeAccountId = "guest";
+      const cid = localStorage.getItem(GSI_CLIENT_KEY) || "";
+      const cidInput = document.getElementById("gsi-client-id");
+      if (cidInput) cidInput.value = cid;
+    }
+
+    function saveAccountMeta() {
+      acctState.activeId = activeAccountId;
+      try { localStorage.setItem(ACCT_META_KEY, JSON.stringify(acctState)); } catch {}
+    }
+
+    function getActiveAccount() {
+      return acctState.accounts.find(a => a.id === activeAccountId) || { id: "guest", email: "", name: "Guest", provider: "local" };
+    }
+
+    function migrateGuestDataIfNeeded(accountId) {
+      const flagKey = `chronos_seeded_${encodeURIComponent(accountId)}`;
+      if (localStorage.getItem(flagKey)) return;
+      [
+        [STORAGE_KEY, LEGACY_KEY],
+        [STUDY_KEY, null],
+        [TODO_KEY, null],
+        [FC_KEY, null],
+        [PDF_KEY, null]
+      ].forEach(([base, legacy]) => {
+        const target = `${base}__acct_${encodeURIComponent(accountId)}`;
+        if (!localStorage.getItem(target)) {
+          const srcVal = localStorage.getItem(base) || (legacy ? localStorage.getItem(legacy) : null);
+          if (srcVal) localStorage.setItem(target, srcVal);
+        }
+      });
+      localStorage.setItem(flagKey, "1");
+    }
+
+    function reloadAllAccountData() {
+      events = []; todos = []; flashcards = []; pdfRecords = []; fcCurrentId = null; fcShowAnswer = false;
+      loadEvents(); loadStudy(); loadTodos(); loadFlashcards(); loadPdfs(); renderAll();
+      updateAccountBadge();
+    }
+
+    function switchAccount(id, opts = {}) {
+      if (id !== "guest" && opts.seedFromCurrent) migrateGuestDataIfNeeded(id);
+      activeAccountId = id;
+      saveAccountMeta();
+      reloadAllAccountData();
+      const acc = getActiveAccount();
+      showToast(acc.email ? `Switched to ${acc.email}` : "Switched to Guest");
+    }
+
+    function upsertGmailAccount({ email, name, picture, provider = "gmail" }) {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      if (!cleanEmail) return;
+      const id = "gmail:" + cleanEmail;
+      const existing = acctState.accounts.find(a => a.id === id);
+      const displayName = (name || cleanEmail.split("@")[0]).trim();
+      if (existing) {
+        existing.name = displayName;
+        if (picture) existing.picture = picture;
+        existing.provider = provider;
+      } else {
+        acctState.accounts.push({ id, email: cleanEmail, name: displayName, picture: picture || "", provider });
+      }
+      switchAccount(id, { seedFromCurrent: !existing });
+      renderAccountDialog();
+    }
+
+    function updateAccountBadge() {
+      const acc = getActiveAccount();
+      const labelEl = document.getElementById("account-label");
+      const avatarEl = document.getElementById("account-avatar");
+      if (!labelEl || !avatarEl) return;
+      labelEl.textContent = acc.email ? acc.email : "Guest";
+      if (acc.picture) {
+        avatarEl.innerHTML = `<img src="${escapeHtml(acc.picture)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />`;
+      } else {
+        avatarEl.textContent = (acc.email || "G").charAt(0).toUpperCase();
+      }
+    }
+
+    function renderAccountDialog() {
+      const acc = getActiveAccount();
+      document.getElementById("acct-active-info").textContent = acc.email ? `${acc.name} (${acc.provider === "google" ? "Google" : "Gmail"})` : "Guest (Local)";
+      document.getElementById("acct-active-email").textContent = acc.email || "Separate countdowns, to-dos, flashcards & timer per account";
+
+      const listEl = document.getElementById("acct-list");
+      listEl.innerHTML = acctState.accounts.map(a => {
+        const isActive = a.id === activeAccountId;
+        const canRemove = a.id !== "guest";
+        return `
+          <div class="acct-row ${isActive ? "active" : ""}">
+            <div style="min-width:0;cursor:pointer;flex:1;" onclick="switchAccount('${a.id}');renderAccountDialog();">
+              <div style="font-size:0.88rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.name)}${isActive ? " • Active" : ""}</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.email || "Local Guest profile")}</div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              ${!isActive ? `<button type="button" class="btn-secondary" style="height:30px;padding:0 10px;font-size:0.76rem;" onclick="switchAccount('${a.id}');renderAccountDialog();">Use</button>` : ""}
+              ${canRemove ? `<button type="button" class="mini-btn danger" onclick="removeAccount('${a.id}')" title="Remove account">🗑</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      initGoogleButton();
+    }
+
+    window.removeAccount = (id) => {
+      if (id === "guest") return;
+      acctState.accounts = acctState.accounts.filter(a => a.id !== id);
+      if (activeAccountId === id) activeAccountId = "guest";
+      saveAccountMeta();
+      reloadAllAccountData();
+      renderAccountDialog();
+      showToast("Account removed");
+    };
+
+    function initGoogleButton() {
+      const slot = document.getElementById("gsi-btn-slot");
+      if (!slot) return;
+      const clientId = (localStorage.getItem(GSI_CLIENT_KEY) || "").trim();
+      slot.innerHTML = "";
+      if (clientId && window.google && window.google.accounts && window.google.accounts.id) {
+        try {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: (resp) => {
+              const payload = decodeJwtPayload(resp.credential || "");
+              if (payload && payload.email) {
+                upsertGmailAccount({ email: payload.email, name: payload.name, picture: payload.picture, provider: "google" });
+              }
+            }
+          });
+          window.google.accounts.id.renderButton(slot, { theme: "outline", size: "medium", text: "signin_with", shape: "pill" });
+          return;
+        } catch {}
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-secondary";
+      btn.style.height = "38px";
+      btn.textContent = "Continue with Google / Gmail";
+      btn.onclick = () => {
+        const email = prompt("Enter your Gmail address to sign in:");
+        if (email && email.includes("@")) {
+          upsertGmailAccount({ email, provider: "google" });
+        } else if (email) {
+          showToast("Please enter a valid Gmail address");
+        }
+      };
+      slot.appendChild(btn);
+    }
+
+    const accountDialog = document.getElementById("account-dialog");
+    document.getElementById("account-btn").onclick = () => { renderAccountDialog(); accountDialog.showModal(); };
+    document.getElementById("close-account-dialog").onclick = () => accountDialog.close();
+    document.getElementById("done-account-btn").onclick = () => accountDialog.close();
+    document.getElementById("switch-guest-btn").onclick = () => { switchAccount("guest"); renderAccountDialog(); };
+    document.getElementById("save-gsi-id").onclick = () => {
+      const val = (document.getElementById("gsi-client-id").value || "").trim();
+      localStorage.setItem(GSI_CLIENT_KEY, val);
+      initGoogleButton();
+      showToast(val ? "Google Client ID saved" : "Cleared Client ID");
+    };
+    document.getElementById("local-acct-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("acct-email-input").value.trim();
+      const name = document.getElementById("acct-name-input").value.trim();
+      if (!email) return;
+      upsertGmailAccount({ email, name, provider: "gmail" });
+      document.getElementById("acct-email-input").value = "";
+      document.getElementById("acct-name-input").value = "";
+    });
+
+
+    // ================= PER-ACCOUNT PDF TO-DO & EXAM COUNTDOWNS =================
+    const PDF_KEY = "chronos_pdfs_v1";
+    let pdfRecords = [];
+
+    function extractTextFromPdfBytes(buf) {
+      try {
+        const bytes = new Uint8Array(buf);
+        let raw = "";
+        for (let i = 0; i < bytes.length; i++) {
+          const c = bytes[i];
+          raw += (c >= 32 && c <= 126) || c === 10 || c === 13 ? String.fromCharCode(c) : " ";
+        }
+        const parenMatches = [...raw.matchAll(/\(([^()\\]{2,140})\)/g)].map(m => m[1].trim());
+        if (parenMatches.length >= 3) {
+          return parenMatches.join("\n");
+        }
+        const lines = raw.split(/\s{3,}/).map(s => s.trim()).filter(s => s.length > 4 && /[A-Za-z]{3,}/.test(s));
+        return lines.slice(0, 80).join("\n");
+      } catch {
+        return "";
+      }
+    }
+
+    function parseDateFromLine(line) {
+      // YYYY-MM-DD
+      let m = line.match(/\b(20\d{2})[-\/](0?[1-9]|1[0-2])[-\/](0?[1-9]|[12]\d|3[01])\b/);
+      if (m) return `${m[1]}-${String(m[2]).padStart(2,"0")}-${String(m[3]).padStart(2,"0")}`;
+      // DD-MM-YYYY or DD/MM/YYYY
+      m = line.match(/\b(0?[1-9]|[12]\d|3[01])[-\/](0?[1-9]|1[0-2])[-\/](20\d{2})\b/);
+      if (m) return `${m[3]}-${String(m[2]).padStart(2,"0")}-${String(m[1]).padStart(2,"0")}`;
+      // Month name + day (+ optional year)
+      const months = { jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12" };
+      m = line.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(0?[1-9]|[12]\d|3[01])(?:,?\s*(20\d{2}))?\b/i);
+      if (m) {
+        const yr = m[3] || (new Date().getMonth() >= 9 ? String(new Date().getFullYear() + 1) : String(new Date().getFullYear()));
+        return `${yr}-${months[m[1].toLowerCase().slice(0,3)]}-${String(m[2]).padStart(2,"0")}`;
+      }
+      return null;
+    }
+
+    function parseTimeFromLine(line) {
+      const m = line.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+      if (m) return `${String(m[1]).padStart(2,"0")}:${m[2]}`;
+      const ampm = line.match(/\b(1[0-2]|0?\d)(?::([0-5]\d))?\s*(am|pm)\b/i);
+      if (ampm) {
+        let h = parseInt(ampm[1], 10) % 12;
+        if (ampm[3].toLowerCase() === "pm") h += 12;
+        return `${String(h).padStart(2,"0")}:${ampm[2] || "00"}`;
+      }
+      return "09:00";
+    }
+
+    function loadPdfs() {
+      try {
+        const raw = localStorage.getItem(PDF_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) pdfRecords = parsed;
+        }
+      } catch { pdfRecords = []; }
+      const defDate = document.getElementById("pdf-default-date");
+      if (defDate && !defDate.value) defDate.value = todayISO();
+      renderPdfs();
+    }
+
+    function savePdfs() {
+      try { localStorage.setItem(PDF_KEY, JSON.stringify(pdfRecords)); } catch {}
+    }
+
+    function isRepeatedTestSeries(line) {
+      return /\b(weekly|bi[-\s]?weekly|fortnightly|unit|periodic|series|batch|coaching)\s+(test|exam|quiz|mock)s?\b/i.test(line);
+    }
+
+    function processPdfContent({ fileName, text, kind = "auto", defaultDate }) {
+      const baseDate = defaultDate || todayISO();
+      const rawLines = String(text || "")
+        .split(/\r?\n|[•▪●|;]+/)
+        .map(l => l.replace(/^[\s\-\d.)]+/, "").trim())
+        .filter(l => l.length >= 3);
+
+      const examKeywords = /\b(exam|test|quiz|midterm|final|jee|neet|mains|advance|board|paper|schedule|timetable|mock)\b/i;
+      let addedTodos = 0;
+      let addedExams = 0;
+      const seriesExams = [];
+
+      rawLines.forEach((line, idx) => {
+        const foundDate = parseDateFromLine(line);
+        const foundTime = parseTimeFromLine(line);
+        const looksLikeExam = kind === "schedule" || (kind === "auto" && foundDate && examKeywords.test(line));
+
+        if (looksLikeExam && foundDate && kind !== "tasks") {
+          if (isRepeatedTestSeries(line)) {
+            seriesExams.push({ line, foundDate, foundTime, idx });
+          } else {
+            const cleanName = line.replace(/\b(20\d{2}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]20\d{2})\b/g, "").trim() || `Exam (${fileName || "PDF"})`;
+            const exists = events.some(ev => ev.category === "Exam" && ev.name.toLowerCase() === cleanName.toLowerCase() && ev.date === foundDate);
+            if (!exists) {
+              events.push({
+                id: "ev_exam_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 5),
+                name: cleanName.slice(0, 80),
+                date: foundDate,
+                time: foundTime,
+                category: "Exam",
+                color: "#ff375f",
+                emoji: "📝",
+                note: fileName ? `From ${fileName}` : "Imported exam schedule",
+                repeat: "none",
+                pinned: false,
+                createdAt: Date.now()
+              });
+              addedExams++;
+            }
+          }
+        }
+
+        if (kind !== "schedule" || !foundDate) {
+          todos.push({
+            id: "td_pdf_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 5),
+            title: line.slice(0, 140),
+            date: foundDate || baseDate,
+            tag: looksLikeExam ? "Test" : "Study",
+            done: false,
+            createdAt: Date.now()
+          });
+          addedTodos++;
+        }
+      });
+
+      if (seriesExams.length) {
+        const nowMs = Date.now();
+        seriesExams.sort((a, b) => new Date(`${a.foundDate}T${a.foundTime}:00`) - new Date(`${b.foundDate}T${b.foundTime}:00`));
+        const nextPick = seriesExams.find(x => new Date(`${x.foundDate}T${x.foundTime}:00`).getTime() >= nowMs - 86400000) || seriesExams[0];
+        const seriesName = "Next test coming up in this";
+        const existingIdx = events.findIndex(ev => ev.category === "Exam" && ev.name === seriesName && (ev.note || "").includes(fileName || "PDF"));
+        const seriesEv = {
+          id: existingIdx >= 0 ? events[existingIdx].id : "ev_exam_series_" + Date.now(),
+          name: seriesName,
+          date: nextPick.foundDate,
+          time: nextPick.foundTime,
+          category: "Exam",
+          color: "#ff375f",
+          emoji: "📝",
+          note: `${nextPick.line.slice(0, 65)}${fileName ? ` • ${fileName}` : ""}`,
+          repeat: "none",
+          pinned: false,
+          createdAt: Date.now()
+        };
+        if (existingIdx >= 0) events[existingIdx] = seriesEv;
+        else events.push(seriesEv);
+        addedExams++;
+      }
+
+      saveEvents();
+      saveTodos();
+      pdfRecords.unshift({
+        id: "pdf_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        name: fileName || "Pasted PDF Notes",
+        kind,
+        importedAt: new Date().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+        addedTodos,
+        addedExams,
+        snippet: rawLines.slice(0, 3).join(" • ")
+      });
+      savePdfs();
+      renderAll();
+      renderTodos();
+      renderPdfs();
+      showToast(`PDF organized: ${addedTodos} to-dos, ${addedExams} exam countdowns`);
+    }
+
+    function renderPdfs() {
+      const acc = getActiveAccount();
+      const badge = document.getElementById("pdf-acct-badge");
+      if (badge) badge.textContent = acc.email ? acc.email : "Guest";
+
+      const cnt = document.getElementById("pdf-count-badge");
+      if (cnt) cnt.textContent = `${pdfRecords.length} PDF${pdfRecords.length === 1 ? "" : "s"}`;
+
+      const examBox = document.getElementById("pdf-exam-countdowns");
+      if (examBox) {
+        const examEvents = events
+          .filter(e => e.category === "Exam")
+          .sort((a, b) => getEffectiveTargetDate(a) - getEffectiveTargetDate(b));
+        if (!examEvents.length) {
+          examBox.innerHTML = `<div class="pdf-item"><div style="font-size:0.84rem;font-weight:700;">No separate Exam Countdowns yet</div><div style="font-size:0.76rem;color:var(--text-secondary);">Upload a schedule PDF or click "+ Exam Countdown" to create a dedicated Exam countdown.</div></div>`;
+        } else {
+          examBox.innerHTML = examEvents.map(ev => {
+            const target = getEffectiveTargetDate(ev);
+            const diff = splitDiff(target - new Date());
+            return `
+              <div class="pdf-item" style="border-color:rgba(255,55,95,0.35);cursor:pointer;" onclick="openFocus('${ev.id}')">
+                <div class="pdf-item-head">
+                  <div>
+                    <div style="font-size:0.88rem;font-weight:700;">📝 ${escapeHtml(ev.name)}</div>
+                    <div style="font-size:0.74rem;color:var(--text-secondary);">${escapeHtml(formatDisplayDate(target, ev.time))}${ev.note ? " • " + escapeHtml(ev.note) : ""}</div>
+                  </div>
+                  <span class="status-chip today">${diff.done ? "Done" : diff.d + "d left"}</span>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      const hist = document.getElementById("pdf-history-list");
+      if (hist) {
+        if (!pdfRecords.length) {
+          hist.innerHTML = `<div style="font-size:0.8rem;color:var(--text-tertiary);">No PDFs imported for this account yet.</div>`;
+        } else {
+          hist.innerHTML = pdfRecords.map(p => `
+            <div class="pdf-item">
+              <div class="pdf-item-head">
+                <div>
+                  <div style="font-size:0.86rem;font-weight:700;">${escapeHtml(p.name)}</div>
+                  <div style="font-size:0.72rem;color:var(--text-secondary);">${escapeHtml(p.importedAt)} • ${p.addedTodos} to-dos • ${p.addedExams} exam countdowns</div>
+                </div>
+                <button type="button" class="mini-btn danger" onclick="deletePdfRecord('${p.id}')" title="Remove">🗑</button>
+              </div>
+              ${p.snippet ? `<div style="font-size:0.76rem;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.snippet)}</div>` : ""}
+            </div>
+          `).join("");
+        }
+      }
+    }
+
+    window.deletePdfRecord = (id) => {
+      pdfRecords = pdfRecords.filter(p => p.id !== id);
+      savePdfs(); renderPdfs(); showToast("PDF record removed");
+    };
+
+    const pdfDrop = document.getElementById("pdf-dropzone");
+    const pdfInput = document.getElementById("pdf-input");
+    pdfDrop.onclick = () => pdfInput.click();
+    pdfDrop.addEventListener("dragover", (e) => { e.preventDefault(); pdfDrop.classList.add("drag"); });
+    pdfDrop.addEventListener("dragleave", () => pdfDrop.classList.remove("drag"));
+    pdfDrop.addEventListener("drop", (e) => { e.preventDefault(); pdfDrop.classList.remove("drag"); handlePdfFiles(e.dataTransfer.files); });
+    pdfInput.addEventListener("change", (e) => handlePdfFiles(e.target.files));
+
+    function handlePdfFiles(files) {
+      const list = Array.from(files || []);
+      if (!list.length) return;
+      const kind = document.getElementById("pdf-kind").value;
+      const defaultDate = document.getElementById("pdf-default-date").value || todayISO();
+      list.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const extracted = extractTextFromPdfBytes(reader.result);
+          const textarea = document.getElementById("pdf-paste-text");
+          if (extracted) textarea.value = extracted;
+          const textToUse = (textarea.value || "").trim() || `Review ${file.name}`;
+          processPdfContent({ fileName: file.name, text: textToUse, kind, defaultDate });
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    document.getElementById("pdf-import-btn").onclick = () => {
+      const text = (document.getElementById("pdf-paste-text").value || "").trim();
+      if (!text) { showToast("Attach a PDF or paste its text first"); return; }
+      const kind = document.getElementById("pdf-kind").value;
+      const defaultDate = document.getElementById("pdf-default-date").value || todayISO();
+      processPdfContent({ fileName: "PDF Notes", text, kind, defaultDate });
+      document.getElementById("pdf-paste-text").value = "";
+    };
+
+    document.getElementById("pdf-add-manual-exam").onclick = () => {
+      openAddDialog();
+      document.getElementById("dialog-title").textContent = "New Exam Countdown";
+      document.getElementById("event-category").value = "Exam";
+      selectedColor = "#ff375f";
+      selectedEmoji = "📝";
+      renderPickers();
+    };
+
+    // Patch storage calls to scope per active account
+    const _origLoadStudy = loadStudy;
+    const _origSaveStudy = saveStudy;
+    const _origLoadEvents = loadEvents;
+    const _origSaveEvents = saveEvents;
+    const _origLoadTodos = loadTodos;
+    const _origSaveTodos = saveTodos;
+    const _origLoadFlashcards = loadFlashcards;
+    const _origSaveFlashcards = saveFlashcards;
+
+    // Rebind using Storage.prototype-free wrapper via keys
+    const _origGetItem = localStorage.getItem.bind(localStorage);
+    const _origSetItem = localStorage.setItem.bind(localStorage);
+    const SCOPED_BASES = new Set([STORAGE_KEY, LEGACY_KEY, STUDY_KEY, TODO_KEY, FC_KEY, PDF_KEY]);
+    localStorage.getItem = (k) => _origGetItem(SCOPED_BASES.has(k) ? acctKey(k) : k);
+    localStorage.setItem = (k, v) => _origSetItem(SCOPED_BASES.has(k) ? acctKey(k) : k, v);
+
+    loadAccountMeta(); loadTheme(); updateTodayHeader(); reloadAllAccountData(); setInterval(tick, 1000);
   </script>
 </body>
 </html>
