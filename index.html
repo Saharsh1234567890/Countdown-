@@ -1583,7 +1583,6 @@
 
     
     // ================= TO-DO LIST LOGIC =================
-    let todos = [];
     let todoFilter = "all";
 
     function todayISO() {
@@ -1794,8 +1793,7 @@
       const photoNames = fcPhotos.map(p => p.name);
 
       const segments = notes
-        ? notes.split(/[.;
-|]+/).map(s => s.trim()).filter(Boolean)
+        ? notes.split(/[.;\n|]+/).map(s => s.trim()).filter(Boolean)
         : photoNames.map((n, i) => `Key concept ${i + 1} from ${n}`);
 
       const summaryWrap = document.getElementById("fc-summary-wrap");
